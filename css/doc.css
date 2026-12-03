@@ -1,0 +1,218 @@
+/* ===== Documentos oficiais (A4) — usado na pré-visualização, na tela e na impressão ===== */
+.doc-page {
+  position: relative;
+  width: 210mm;
+  height: 297mm;
+  background: #fff;
+  color: #404040;
+  font-family: 'Times New Roman', 'Liberation Serif', Times, serif;
+  overflow: hidden;
+  box-sizing: border-box;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+  line-height: 1.15;
+}
+.doc-page * { box-sizing: border-box; }
+.doc-page b { font-weight: 700; }
+
+/* ---------- Alvará ---------- */
+.alvara .pg-border {
+  position: absolute; inset: 8.5mm;
+  border: 0.45mm solid #404040;
+  pointer-events: none; z-index: 3;
+}
+.alvara .pg-border::after {
+  content: ''; position: absolute; inset: 0.7mm;
+  border: 1.1mm solid #404040;
+}
+.alvara .marca {
+  position: absolute; left: 6mm; top: 92mm; width: 200mm; height: 200mm;
+  opacity: .55; z-index: 0; pointer-events: none;
+}
+.alvara .al-brasao { position: absolute; left: 22mm; top: 18mm; width: 32mm; z-index: 2; }
+.alvara .al-header {
+  position: absolute; left: 58mm; width: 101mm; top: 20.6mm; text-align: center;
+  font-size: 16pt; font-weight: 700; line-height: 6.4mm; z-index: 2;
+}
+.alvara .al-titulo {
+  position: absolute; left: 10mm; right: 10mm; top: 47.8mm; margin: 0; text-align: center;
+  font-size: 16pt; font-weight: 700; line-height: 6.5mm; z-index: 2;
+}
+.alvara .al-numero {
+  position: absolute; left: 10mm; right: 10mm; top: 67.5mm; text-align: center;
+  font-size: 16pt; font-weight: 700; line-height: 6.5mm; z-index: 2;
+}
+.alvara .al-praca {
+  position: absolute; left: 10mm; right: 10mm; top: 74.2mm; text-align: center;
+  font-size: 14pt; font-weight: 700; line-height: 6mm; z-index: 2;
+}
+.alvara .al-praca span { background: #808080; padding: 0 .6mm; }
+
+.alvara .al-corpo {
+  position: absolute; left: 17.5mm; width: 175mm; top: 84.5mm; z-index: 2;
+  display: flex; flex-direction: column; gap: 5mm;
+}
+.alvara .box {
+  border: 0.3mm solid #404040; padding: 0.8mm 1.4mm; width: 100%;
+  font-size: 12pt; line-height: 4.9mm; word-break: break-word; background: transparent;
+}
+.alvara .b-razao { min-height: 10mm; }
+.alvara .b-end { min-height: 15.7mm; }
+.alvara .b-ativ { min-height: 10.3mm; }
+.alvara .b-obs, .alvara .notice { font-size: 11pt; line-height: 4.7mm; }
+.alvara .b-obs { min-height: 16mm; text-align: center; color: #0f243e; font-weight: 700; padding: 1.5mm 3mm; }
+.alvara .notice { color: #0f243e; font-weight: 700; text-align: center; padding: 1.6mm 3mm; background: rgba(255,255,255,.35); }
+.alvara .n1 { min-height: 17.3mm; }
+.alvara .n2 { min-height: 21.5mm; }
+.alvara .n2 .ind { display: inline-block; width: 14mm; }
+
+/* linhas de 3 quadros alinhados (mesma altura, mesmo topo, mesmas margens) */
+.alvara .grp { display: flex; gap: 2.5mm; width: 100%; height: 11.5mm; }
+.alvara .grp .box {
+  flex: 1 1 0; width: auto; height: 100%; text-align: center; padding: 0.4mm 1mm; line-height: 4.5mm;
+  display: flex; flex-direction: column; justify-content: center;
+}
+.alvara .g1 .cnpj { flex-basis: 0; flex-grow: 1; }
+.alvara .g1 .im { flex-grow: 1.15; }
+.alvara .g1 .ie { flex-grow: 1; }
+.alvara .g2 .lic { flex-grow: 1.15; }
+.alvara .g2 .ren { flex-grow: 1.1; }
+.alvara .g2 .val { flex-grow: 1; }
+.alvara .v-lic { color: #4f6228; }
+.alvara .v-ren { color: #1f497d; }
+.alvara .v-val { color: #ff0000; }
+
+.alvara .al-assin {
+  position: absolute; left: 17.5mm; width: 175mm; top: 258mm; z-index: 2;
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 8mm;
+}
+.alvara .al-assin > div { width: 83mm; font-size: 10pt; font-weight: 700; padding-top: 1mm; }
+.alvara .al-assin .linha { border-top: 0.3mm solid #404040; margin-bottom: 0.6mm; }
+
+
+/* ---------- Alvará modelo 2027 (PROTOTIPO_002) ---------- */
+.alvara2 { color: #404040; font-size: 11pt; }
+.alvara2 > * { position: absolute; z-index: 2; }
+.alvara2 .a2-borda { inset: 7mm 5mm 8mm 5mm; border: 0.45mm solid #006666; z-index: 3; pointer-events: none; }
+.alvara2 .a2-brasao { left: 11.8mm; top: 12.5mm; width: 29mm; }
+.alvara2 .a2-pref { left: 40mm; right: 0; top: 16.8mm; text-align: center; font-size: 16pt; font-weight: 700; line-height: 6mm; padding-left: 38mm; margin-left: -38mm; }
+.alvara2 .a2-pref { left: 0; right: 0; padding: 0 0 0 16mm; margin: 0; }
+.alvara2 .a2-sec { left: 0; right: 0; top: 23mm; padding-left: 12mm; text-align: center; font-size: 10pt; font-weight: 700; line-height: 4mm; }
+.alvara2 .a2-tit { left: 0; right: 0; text-align: center; font-size: 14pt; line-height: 5.6mm; }
+.alvara2 .a2-tit { top: 27.7mm; padding-left: 14mm; }
+.alvara2 .a2-barra { left: 8.5mm; width: 189.5mm; top: 42.3mm; height: 2.1mm; background: #006666; }
+.alvara2 .a2-barra2 { left: 8.5mm; width: 189.5mm; top: 45.6mm; height: 0.8mm; background: #F8C59E; }
+.alvara2 .a2-badge { left: 169.4mm; top: 53.5mm; width: 29mm; height: 9mm; background: #006666; color: #fff; border-radius: 2mm;
+  font-weight: 700; font-size: 11pt; display: flex; align-items: center; justify-content: center; gap: 1mm; }
+.alvara2.veic .a2-badge { left: 166.6mm; width: 31.8mm; }
+.alvara2 .v2-car { width: 5.2mm; height: 5.2mm; flex: none; }
+.alvara2 .a2-id { left: 10.1mm; width: 150mm; top: 54.3mm; line-height: 4.5mm; }
+.alvara2 .a2-end { left: 10.1mm; width: 188mm; top: 67.6mm; line-height: 4.7mm; }
+.alvara2.veic .a2-id { top: 54.8mm; } .alvara2.veic .a2-end { top: 68.2mm; }
+.alvara2 .a2-tab { left: 10.1mm; width: 189.9mm; display: grid; grid-template-columns: 63.2mm 63.1mm 63.6mm;
+  border: 0.3mm solid #006666; text-align: center; line-height: 4.5mm; height: 9.7mm; }
+.alvara2 .a2-tab > div { border-left: 0.3mm solid #006666; padding-top: 0.3mm; overflow: hidden; white-space: nowrap; }
+.alvara2 .a2-tab > div:first-child { border-left: 0; }
+.alvara2 .t1 { top: 80.4mm; } .alvara2 .t2 { top: 120.9mm; }
+.alvara2 .a2-ativ { left: 10.1mm; width: 189mm; line-height: 4.6mm; }
+.alvara2 .a2-ativ.p { top: 94.4mm; } .alvara2 .a2-ativ.s { top: 107.6mm; }
+.alvara2 .v-lic { color: #F8C59E; } .alvara2 .v-ren { color: #006666; } .alvara2 .v-val { color: #EE0000; }
+.alvara2 .a2-box { left: 10.1mm; width: 189.9mm; border: 0.3mm solid #006666; text-align: center; font-weight: 700; word-break: break-word; }
+.alvara2 .a2-obs { top: 135mm; height: 27.3mm; padding: 1.5mm 3mm; line-height: 4.7mm; }
+.alvara2 .a2-n1, .alvara2 .a2-n2 { height: 22.8mm; font-size: 10pt; line-height: 4.9mm; padding: 4mm 4.5mm 0; }
+.alvara2 .a2-n1 { top: 166.9mm; } .alvara2 .a2-n2 { top: 194.7mm; }
+.alvara2 .a2-ass { top: 261.2mm; font-size: 9pt; font-weight: 700; }
+.alvara2 .a2-ass i { display: block; border-top: 0.4mm solid #006666; margin-bottom: 1.2mm; }
+.alvara2 .a2-ass.l { left: 9.3mm; width: 80.3mm; }
+.alvara2 .a2-ass.r { left: 126.6mm; width: 70.7mm; text-align: center; }
+
+/* ---------- Guia de sepultamento (D.A.M.) ---------- */
+.guia { color: #000; font-family: Arial, 'Liberation Sans', Helvetica, sans-serif; }
+.guia .g-tab { position: absolute; left: 14.9mm; top: 14.9mm; width: 179.8mm; height: 172.5mm; }
+.guia .g { position: absolute; border: 0.3mm solid #000; padding: 0.8mm 1.6mm; overflow: hidden; }
+.guia .g small { display: block; font-size: 6.5pt; line-height: 2.8mm; color: #333; }
+.guia .g p { margin: 1.2mm 0 0; font-size: 11pt; font-weight: 700; line-height: 4.6mm; word-break: break-word; }
+.guia .c-logo { left: 0; top: 0; width: 44.9mm; height: 36.4mm; display: flex; align-items: center; justify-content: center; }
+.guia .c-logo img { width: 36mm; }
+.guia .c-cab { left: 44.9mm; top: 0; width: 60mm; height: 36.4mm; text-align: center; font-size: 8pt; line-height: 3.6mm; padding-top: 3mm; }
+.guia .c-cab span, .guia .c-cab b { display: block; }
+.guia .c-cab b { font-size: 9pt; line-height: 4.3mm; margin-top: 0.4mm; }
+.guia .c-cab .dam { margin-top: 3.5mm; }
+.guia .c-carimbo { left: 105mm; top: 0; width: 44.9mm; height: 36.4mm; }
+.guia .c-res { left: 149.9mm; top: 0; width: 29.9mm; height: 36.4mm; }
+.guia .c-doc { left: 0; top: 36.4mm; width: 59.8mm; height: 11.8mm; }
+.guia .c-im { left: 59.8mm; top: 36.4mm; width: 45.2mm; height: 11.8mm; }
+.guia .c-nome { left: 105mm; top: 36.4mm; width: 74.8mm; height: 11.8mm; }
+.guia .c-ender { left: 0; top: 48.2mm; width: 105mm; height: 12.1mm; }
+.guia .c-serv { left: 105mm; top: 48.2mm; width: 74.8mm; height: 12.1mm; }
+.guia .c-ndoc { left: 0; top: 60.3mm; width: 44.9mm; height: 11.9mm; }
+.guia .c-per { left: 44.9mm; top: 60.3mm; width: 44.9mm; height: 11.9mm; }
+.guia .c-parc { left: 89.8mm; top: 60.3mm; width: 44.9mm; height: 11.9mm; }
+.guia .c-venc { left: 134.7mm; top: 60.3mm; width: 45.1mm; height: 11.9mm; }
+.guia .c-ndoc p, .guia .c-per p, .guia .c-parc p, .guia .c-venc p { text-align: center; }
+.guia .c-espec { left: 0; top: 72.2mm; width: 105mm; height: 22mm; }
+.guia .c-cod { left: 105mm; top: 72.2mm; width: 74.8mm; height: 22mm; }
+.guia .c-info { left: 0; top: 94.2mm; width: 105mm; height: 52.4mm; }
+.guia .c-info p { font-size: 10.5pt; margin-top: 1mm; }
+.guia .c-info small + p { margin-top: 1.5mm; }
+.guia .r { left: 105mm; width: 74.8mm; height: 10.5mm; }
+.guia .r p { text-align: center; margin-top: 0.4mm; }
+.guia .r1 { top: 94.2mm; height: 10.7mm; } .guia .r2 { top: 104.9mm; } .guia .r3 { top: 115.4mm; }
+.guia .r4 { top: 125.9mm; } .guia .r5 { top: 136.4mm; height: 10.2mm; background: #eee; }
+.guia .c-aut { left: 0; top: 146.6mm; width: 105mm; height: 25.9mm; background: #eee; text-align: center; font-size: 7pt; padding-top: 1.5mm; }
+.guia .c-aten { left: 105mm; top: 146.6mm; width: 74.8mm; height: 25.9mm; text-align: center; font-size: 6.8pt; line-height: 3.1mm; padding-top: 1.2mm; }
+.guia .c-aten b, .guia .c-aten span { display: block; }
+.guia .c-aten b { font-size: 7pt; } .guia .c-aten b + span { margin-bottom: 1.8mm; }
+
+/* ---------- Certidão ---------- */
+.certidao { color: #000; }
+.certidao .c-brasao { position: absolute; left: 50%; top: 9mm; width: 34mm; transform: translateX(-50%); }
+.certidao .c-prefeitura {
+  position: absolute; left: 0; right: 0; top: 41mm; text-align: center;
+  font: 700 20pt/1.1 Arial, 'Liberation Sans', Helvetica, sans-serif; text-decoration: underline;
+}
+.certidao .c-setor {
+  position: absolute; left: 0; right: 0; top: 53.5mm; text-align: center;
+  font: 10pt/4.2mm Arial, 'Liberation Sans', Helvetica, sans-serif;
+}
+.certidao .c-titulo {
+  position: absolute; left: 0; right: 0; top: 85mm; margin: 0; text-align: center;
+  font: 700 18pt/1.2 'Times New Roman', 'Liberation Serif', Times, serif;
+}
+.certidao .c-corpo {
+  position: absolute; left: 31.5mm; right: 30mm; top: 109mm; font-size: 12pt; line-height: 5.2mm;
+  text-align: justify;
+}
+.certidao .c-corpo p { margin: 0; }
+.certidao .c-corpo .ind { text-indent: 24mm; }
+.certidao .c-fe { position: absolute; left: 31.5mm; right: 30mm; top: 144mm; font-size: 12pt; }
+.certidao .c-data {
+  position: absolute; left: 31.5mm; right: 30mm; top: 166mm; text-align: right;
+  font: 12pt Arial, 'Liberation Sans', Helvetica, sans-serif;
+}
+.certidao .c-assin {
+  position: absolute; left: 20mm; right: 20mm; top: 200mm; text-align: center;
+  font-size: 10pt; font-weight: 700; line-height: 4mm; color: #000;
+}
+.certidao .c-assin .linha { width: 80mm; border-top: 0.3mm solid #000; margin: 0 auto 1.2mm; }
+.certidao .c-valido {
+  position: absolute; left: 0; right: 0; top: 230mm; text-align: center;
+  font-size: 12pt; font-weight: 700; color: #ff0000;
+}
+
+/* ---------- Carimbo de cancelado ---------- */
+.doc-cancelado {
+  position: absolute; left: 50%; top: 50%; z-index: 5; pointer-events: none;
+  transform: translate(-50%, -50%) rotate(-28deg);
+  font: 700 46mm/1 Arial, Helvetica, sans-serif; color: rgba(200, 0, 0, .22);
+  border: 3mm solid rgba(200, 0, 0, .22); padding: 6mm 12mm; border-radius: 4mm; letter-spacing: 2mm;
+  white-space: nowrap;
+}
+.doc-cancelado { font-size: 22mm; border-width: 2mm; padding: 4mm 8mm; letter-spacing: 1mm; }
+
+@media print {
+  @page { size: A4; margin: 0; }
+  html, body { background: #fff !important; margin: 0 !important; padding: 0 !important; }
+  .doc-page { box-shadow: none !important; margin: 0 !important; height: 296.5mm; page-break-after: avoid; page-break-inside: avoid; }
+}
+.guia .g-end b { font-size: 7pt; letter-spacing: -0.1pt; }
