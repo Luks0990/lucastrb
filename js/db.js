@@ -304,7 +304,10 @@
   }
   const ANO_MODELO_2 = 2027; // a partir deste ano de numeração vale o modelo PROTOTIPO_002
   function validaAlvara(b, ano) {
-    const novo = ano >= ANO_MODELO_2;
+    // O modelo vem da variante escolhida na tela (não depende do ano). Sem variante válida, usa o ano como antes.
+    const ehNovo = b.variante === 'funcionamento' || b.variante === 'veiculo';
+    const ehAntigo = b.variante === 'fantasia' || b.variante === 'praca';
+    const novo = ehNovo ? true : ehAntigo ? false : ano >= ANO_MODELO_2;
     const variante = novo ? (b.variante === 'veiculo' ? 'veiculo' : 'funcionamento') : (b.variante === 'praca' ? 'praca' : 'fantasia');
     const doc = soDigitos(b.cnpj_cpf);
     if (doc.length !== 11 && doc.length !== 14) throw erro(400, 'CNPJ/CPF inválido: informe 11 dígitos (CPF) ou 14 dígitos (CNPJ).');
@@ -376,7 +379,7 @@
   function anoNumeracao(valor) {
     const atual = Number(hojeISO().slice(0, 4));
     const a = parseInt(valor, 10) || atual;
-    if (a < atual - 1 || a > atual + 1) throw erro(400, 'Ano da numeração inválido.');
+    if (!Number.isInteger(a) || a < 1950 || a > 2100) throw erro(400, 'Ano da numeração inválido (use entre 1950 e 2100).');
     return a;
   }
   function emite(tipo, body, user) {

@@ -347,18 +347,25 @@
     if (base && base.tipo !== 'alvara') base = null;
     const b = base ? base.dados : {};
     const ANO2 = 2027;
-    const novoModelo = () => Number($('#f-ano').value) >= ANO2;
+    const novoModelo = () => $('input[name=modelo]:checked', $('#f-alv')).value === 'novo';
     const ehV2 = (v) => v === 'funcionamento' || v === 'veiculo';
     const variante0 = base ? base.variante : 'fantasia';
     const sub0 = base && ehV2(base.variante) ? base.variante : 'funcionamento';
     const velha0 = base && !ehV2(base.variante) ? base.variante : 'fantasia';
     const validade = maisUmAno(info.hoje);
+    const modelo0 = base ? (ehV2(base.variante) ? 'novo' : 'antigo') : (anoSel >= ANO2 ? 'novo' : 'antigo');
 
     el.innerHTML = `
       <div class="titulo-pg"><div><h1>${base ? 'Renovar alvará' : 'Novo alvará'}</h1>
         <p>${base ? `Dados copiados do alvará nº ${esc(base.numero)}. Confira e emita o novo alvará.` : 'Preencha os dados. O número, a data de renovação e a validade são automáticos.'}</p></div></div>
       <div class="duas-col">
         <form class="cartao" id="f-alv" novalidate>
+          <div class="campo"><label>Modelo do alvará</label>
+            <div class="segmentado" id="seg-modelo" role="radiogroup" aria-label="Modelo do alvará">
+              <label><input type="radio" name="modelo" value="antigo" ${modelo0 === 'antigo' ? 'checked' : ''}><span>Modelo 2026 (antigo)</span></label>
+              <label><input type="radio" name="modelo" value="novo" ${modelo0 === 'novo' ? 'checked' : ''}><span>Modelo 2027 (novo)</span></label>
+            </div>
+            <span class="ajuda">O modelo é escolhido aqui e não depende do ano do número. Pode emitir, por exemplo, um alvará de 2024 no modelo antigo.</span></div>
           <div class="segmentado" id="seg-velho" role="radiogroup" aria-label="Modelo do alvará">
             <label><input type="radio" name="variante" value="fantasia" ${velha0 === 'fantasia' ? 'checked' : ''}><span>Com nome fantasia</span></label>
             <label><input type="radio" name="variante" value="praca" ${velha0 === 'praca' ? 'checked' : ''}><span>Praça (Nº do ponto)</span></label>
@@ -369,8 +376,8 @@
           </div>
           <div class="campo"><label class="obrig" for="f-num">Nº do alvará</label>
             <div style="display:flex;align-items:center;gap:8px"><input id="f-num" type="number" min="0" max="999999" style="max-width:130px" value="${info.numero.split('/')[0] * 1}" required><b>/</b>
-              <select id="f-ano" style="max-width:100px"><option ${anoSel === anoAtual ? 'selected' : ''}>${anoAtual}</option><option ${anoSel === anoAtual + 1 ? 'selected' : ''}>${anoAtual + 1}</option></select></div>
-            <span class="ajuda">Escolha o ano; o número já vem como o próximo da sequência daquele ano (0001/${anoSel}, 0002/${anoSel}…). Só altere o número se precisar. Esse mesmo número é impresso na Inscrição Municipal.</span></div>
+              <input id="f-ano" type="number" min="1950" max="2100" step="1" style="max-width:110px" value="${anoSel}" required></div>
+            <span class="ajuda">Digite o ano que precisar; o número já vem como o próximo da sequência daquele ano (0001/${anoSel}, 0002/${anoSel}…). Só altere o número se precisar. Esse mesmo número é impresso na Inscrição Municipal.</span></div>
           <div class="auto-info" style="grid-template-columns:repeat(2,minmax(0,1fr))">
             <div>Data da renovação<strong>${dataBR(info.hoje)}</strong></div>
             <div>Data de validade<strong>${dataBR(validade)}</strong></div>
@@ -444,10 +451,12 @@
       atualizaPrevia();
     });
     f.addEventListener('change', async (e) => {
-      if (e.target.name === 'variante' || e.target.name === 'subtipo') alternaVariante();
+      if (e.target.name === 'variante' || e.target.name === 'subtipo' || e.target.name === 'modelo') alternaVariante();
       if (e.target.id === 'f-ano') {
+        const anoDigitado = Number(e.target.value);
+        if (!Number.isInteger(anoDigitado) || anoDigitado < 1950 || anoDigitado > 2100) { toast('Digite um ano válido (entre 1950 e 2100).', 'erro'); return; }
         try {
-          const r = await api('GET', `/api/proximo-numero?tipo=alvara&ano=${e.target.value}`);
+          const r = await api('GET', `/api/proximo-numero?tipo=alvara&ano=${anoDigitado}`);
           $('#f-num').value = Number(r.numero.split('/')[0]);
           try { localStorage.setItem('areial_ano_num', e.target.value); } catch { /* ok */ }
         } catch (err) { toast(err.message, 'erro'); }
@@ -828,7 +837,7 @@
     anoNum = c.ano;
     const fmt = (n) => String(n).padStart(4, '0') + '/' + c.ano;
     el.innerHTML = `<div class="cartao" style="max-width:420px;margin-bottom:16px"><div class="campo" style="margin:0"><label for="n-ano">Ano da numeração</label>
-      <select id="n-ano">${c.anos.map((a) => `<option ${a === c.ano ? 'selected' : ''}>${a}</option>`).join('')}</select></div></div>
+      <input id="n-ano" type="number" min="1950" max="2100" step="1" value="${c.ano}" style="max-width:110px"></div></div>
       <div class="grade-adm">
       ${['alvara', 'certidao', 'guia'].map((t) => `<form class="cartao" data-t="${t}">
         <h2>${{ alvara: 'Alvará', certidao: 'Certidão', guia: 'Guia' }[t]} — próximo número</h2>
@@ -837,7 +846,11 @@
           <span class="ajuda">Para começar do zero, digite 0 (fica ${fmt(0)}). Se o último emitido fora do sistema foi o ${fmt(350)}, digite 351. Depois que há documentos no ano, só é possível aumentar.</span></div>
         <button class="btn" type="submit">Salvar</button></form>`).join('')}
       </div><p style="color:var(--texto-2);font-size:13.5px">Cada ano tem a sua sequência (formato NNNN/AAAA). Documentos cancelados mantêm o número.</p>`;
-    $('#n-ano').onchange = (e) => { anoNum = Number(e.target.value); abaNumeracao(el); };
+    $('#n-ano').onchange = (e) => {
+      const a = Number(e.target.value);
+      if (!Number.isInteger(a) || a < 1950 || a > 2100) { toast('Digite um ano válido (entre 1950 e 2100).', 'erro'); e.target.value = c.ano; return; }
+      anoNum = a; abaNumeracao(el);
+    };
     $$('form', el).forEach((f) => {
       f.onsubmit = async (e) => {
         e.preventDefault();
