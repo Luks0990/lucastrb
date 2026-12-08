@@ -858,13 +858,13 @@
   async function viewAdmin(el) {
     if (ME.perfil !== 'admin') { el.innerHTML = '<div class="msg-erro">Apenas administradores.</div>'; return; }
     el.innerHTML = `
-      <div class="titulo-pg"><div><h1>Administração</h1><p>Usuários, numeração, ruas, atividades, assinante da certidão e cópia de segurança.</p></div></div>
+      <div class="titulo-pg"><div><h1>Administração</h1><p>Usuários, numeração, cadastro de pessoas, ruas, atividades, assinante da certidão e cópia de segurança.</p></div></div>
       <div class="abas" role="tablist">
         <button data-aba="usuarios">Usuários</button><button data-aba="numeracao">Numeração</button>
-        <button data-aba="ruas">Ruas</button><button data-aba="atividades">Atividades</button>
+        <button data-aba="pessoas">Cadastro de pessoas</button><button data-aba="ruas">Ruas</button><button data-aba="atividades">Atividades</button>
         <button data-aba="assinante">Assinante da certidão</button><button data-aba="backup">Cópia de segurança</button>
       </div><div id="aba"></div>`;
-    const abas = { usuarios: abaUsuarios, numeracao: abaNumeracao, ruas: (e) => abaCadastro(e, 'ruas'), atividades: (e) => abaCadastro(e, 'atividades'), assinante: abaAssinante, backup: abaBackup };
+    const abas = { usuarios: abaUsuarios, numeracao: abaNumeracao, pessoas: abaPessoas, ruas: (e) => abaCadastro(e, 'ruas'), atividades: (e) => abaCadastro(e, 'atividades'), assinante: abaAssinante, backup: abaBackup };
     async function abre(nome) {
       abaAdmin = nome;
       $$('.abas button', el).forEach((b) => b.classList.toggle('ativo', b.dataset.aba === nome));
@@ -919,6 +919,73 @@
   }
 
   let anoNum = null;
+  /* ---------- cadastro de pessoas e empresas ---------- */
+  async function abaPessoas(el) {
+    const lista = await api('GET', '/api/cadastro');
+    const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    el.innerHTML = `<div class="cartao">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px">
+        <h2 style="margin:0">Cadastro de pessoas e empresas (${lista.length})</h2><button class="btn" id="p-novo">Novo cadastro</button></div>
+      <div class="campo"><input id="p-busca" type="search" placeholder="Buscar por nome, nome fantasia ou CPF/CNPJ" autocomplete="off"></div>
+      <div id="p-lista"></div>
+      <p class="ajuda" style="color:var(--texto-2);font-size:13px;margin-bottom:0">Ao digitar o CPF/CNPJ em um alvará, certidão ou guia, os dados cadastrados aqui são preenchidos automaticamente nos campos vazios.</p></div>`;
+
+    function desenha() {
+      const t = norm($('#p-busca').value.trim());
+      const dig = t.replace(/\D/g, '');
+      const itens = lista.filter((c) => !t || norm(c.nome).includes(t) || norm(c.nome_fantasia).includes(t) || (dig.length >= 3 && c.doc.includes(dig)));
+      if (!itens.length) { $('#p-lista').innerHTML = `<div class="vazio">${lista.length ? 'Nenhum cadastro encontrado.' : 'Nenhum cadastro ainda. Clique em "Novo cadastro".'}</div>`; return; }
+      $('#p-lista').innerHTML = `<div class="tabela-wrap"><table class="lista"><thead><tr><th>Nome / Razão social</th><th>CPF / CNPJ</th><th>Endereço</th><th>Telefone</th><th></th></tr></thead><tbody>
+        ${itens.map((c) => `<tr><td class="nome">${esc(c.nome)}${c.nome_fantasia ? `<div class="num">${esc(c.nome_fantasia)}</div>` : ''}</td>
+          <td class="num">${esc(c.cnpj_cpf)}</td><td>${esc(c.endereco)}</td><td>${esc(c.telefone)}</td>
+          <td class="acoes"><button class="btn cinza peq" data-ed="${c.doc}">Editar</button> <button class="btn cinza peq" data-ex="${c.doc}">Excluir</button></td></tr>`).join('')}
+        </tbody></table></div>`;
+      $$('[data-ed]', el).forEach((b) => { b.onclick = () => formPessoa(lista.find((x) => x.doc === b.dataset.ed)); });
+      $$('[data-ex]', el).forEach((b) => {
+        b.onclick = async () => {
+          const c = lista.find((x) => x.doc === b.dataset.ex);
+          if (!await confirmar('Excluir cadastro?', `O cadastro de <b>${esc(c.nome)}</b> será removido. Os documentos já emitidos não são afetados.`, 'Excluir')) return;
+          try { await api('DELETE', '/api/cadastro/' + c.doc); toast('Cadastro excluído.', 'ok'); abaPessoas(el); }
+          catch (err) { toast(err.message, 'erro'); }
+        };
+      });
+    }
+
+    function formPessoa(c) {
+      const novo = !c; c = c || {};
+      const campo = (id, rotulo, valor, extra = '') => `<div class="campo"><label for="${id}"${extra.includes('required') ? ' class="obrig"' : ''}>${rotulo}</label><input id="${id}" type="text" maxlength="160" value="${esc(valor || '')}" ${extra}></div>`;
+      const m = modal(`<h2>${novo ? 'Novo cadastro' : 'Editar cadastro'}</h2><form id="f-p"><div id="erro-p"></div>
+        ${campo('p-doc', 'CPF / CNPJ', c.cnpj_cpf, `inputmode="numeric" autocomplete="off" required ${novo ? '' : 'disabled'}`)}
+        ${campo('p-nome', 'Nome / Razão social', c.nome, 'required')}
+        ${campo('p-fant', 'Nome fantasia', c.nome_fantasia)}
+        ${campo('p-end', 'Endereço', c.endereco)}
+        ${campo('p-cep', 'CEP / bairro / cidade', c.cep_bairro || (novo ? '58.140-000 CENTRO AREIAL – PB' : ''))}
+        ${campo('p-ie', 'Inscrição estadual', c.insc_estadual)}
+        ${campo('p-im', 'Inscrição municipal', c.insc_municipal)}
+        ${campo('p-a1', 'Atividade principal', c.atividade_principal)}
+        ${campo('p-a2', 'Atividade secundária', c.atividade_secundaria)}
+        ${campo('p-tel', 'Telefone', c.telefone)}
+        <div class="acoes"><button type="button" class="btn cinza" data-n>Cancelar</button><button class="btn" type="submit">Salvar</button></div></form>`);
+      $('.modal', m.el).style.maxWidth = '600px';
+      $('[data-n]', m.el).onclick = m.fechar;
+      $('#p-doc', m.el).addEventListener('input', (e) => { e.target.value = maskDoc(e.target.value); });
+      $('#f-p', m.el).onsubmit = async (e) => {
+        e.preventDefault();
+        const g = (id) => $('#' + id, m.el).value;
+        const corpo = { cnpj_cpf: g('p-doc'), nome: g('p-nome'), nome_fantasia: g('p-fant'), endereco: g('p-end'), cep_bairro: g('p-cep'),
+          insc_estadual: g('p-ie'), insc_municipal: g('p-im'), atividade_principal: g('p-a1'), atividade_secundaria: g('p-a2'), telefone: g('p-tel') };
+        try {
+          if (novo) await api('POST', '/api/cadastro', corpo); else await api('PUT', '/api/cadastro/' + c.doc, corpo);
+          m.fechar(); toast('Cadastro salvo.', 'ok'); abaPessoas(el);
+        } catch (err) { $('#erro-p', m.el).innerHTML = `<div class="msg-erro">${esc(err.message)}</div>`; }
+      };
+    }
+
+    $('#p-novo').onclick = () => formPessoa(null);
+    $('#p-busca').addEventListener('input', desenha);
+    desenha();
+  }
+
   async function abaNumeracao(el) {
     const c = await api('GET', '/api/contadores' + (anoNum ? '?ano=' + anoNum : ''));
     anoNum = c.ano;

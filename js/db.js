@@ -107,7 +107,7 @@
 
   function iniciarDados() {
     if (dadosPromise) return dadosPromise;
-    cache = { usuarios: USUARIOS.map((u) => ({ ...u })), documentos: [], ruas: [], atividades: [], config: { ...CONFIG_PADRAO }, proximos: {}, proxCad: 1 };
+    cache = { usuarios: USUARIOS.map((u) => ({ ...u })), documentos: [], ruas: [], atividades: [], contribuintes: [], config: { ...CONFIG_PADRAO }, proximos: {}, proxCad: 1 };
     const { store, F } = fb;
     const colecao = (nome) => ouve(F.collection(store, nome), (snap) => {
       if (!cache) return;
@@ -125,7 +125,7 @@
       cache.proxCad = d.proxCad || 1;
       if (snap.exists()) ultimo.set('sistema/meta', metaJson()); else ultimo.delete('sistema/meta');
     });
-    dadosPromise = Promise.all([colecao('documentos'), colecao('ruas'), colecao('atividades'), meta]).catch((e) => {
+    dadosPromise = Promise.all([colecao('documentos'), colecao('ruas'), colecao('atividades'), colecao('contribuintes'), meta]).catch((e) => {
       pararDados();
       if (e && e.code === 'permission-denied') throw erro(403, 'Sem permissão no banco de dados. Confira as regras do Firestore.');
       throw erro(503, 'Não foi possível carregar os dados do servidor. Verifique a internet e tente de novo.');
@@ -149,6 +149,7 @@
     for (const d of db.documentos) atual.set('documentos/' + chaveDoc(d), { json: JSON.stringify(d), obj: d });
     for (const r of db.ruas) atual.set('ruas/' + r.id, { json: JSON.stringify(r) });
     for (const a of db.atividades) atual.set('atividades/' + a.id, { json: JSON.stringify(a) });
+    for (const c of db.contribuintes) atual.set('contribuintes/' + c.doc, { json: JSON.stringify(c) });
     atual.set('sistema/meta', { json: metaJson() });
     const ops = [];
     for (const [k, v] of atual) if (ultimo.get(k) !== v.json) ops.push({ k, json: v.json, obj: v.obj, novo: !ultimo.has(k) });
@@ -444,6 +445,24 @@
   };
   const perfilOk = (p) => (p === 'admin' ? 'admin' : 'operador');
 
+  function validaPessoa(b, digFixo) {
+    const doc = digFixo || soDigitos(b.cnpj_cpf);
+    if (doc.length !== 11 && doc.length !== 14) throw erro(400, 'CNPJ/CPF inválido: informe 11 dígitos (CPF) ou 14 dígitos (CNPJ).');
+    const up = (v, nome, max) => texto(v, nome, { max }).toUpperCase();
+    return {
+      doc, cnpj_cpf: formataDoc(doc),
+      nome: texto(b.nome, 'Nome / Razão social', { max: 120, obrigatorio: true }).toUpperCase(),
+      nome_fantasia: up(b.nome_fantasia, 'Nome fantasia', 120),
+      endereco: up(b.endereco, 'Endereço', 140),
+      cep_bairro: up(b.cep_bairro, 'CEP / bairro', 80),
+      insc_estadual: texto(b.insc_estadual, 'Inscrição estadual', { max: 30 }),
+      insc_municipal: texto(b.insc_municipal, 'Inscrição municipal', { max: 30 }),
+      atividade_principal: up(b.atividade_principal, 'Atividade principal', 160),
+      atividade_secundaria: up(b.atividade_secundaria, 'Atividade secundária', 160),
+      telefone: texto(b.telefone, 'Telefone', { max: 30 }),
+    };
+  }
+
   // categorias do quadro da tela inicial (documento cancelado só conta em "cancelados")
   function filtroCategoria(cat, hoje) {
     const ativo = (d) => d.status !== 'cancelado';
@@ -513,13 +532,14 @@
       };
     }
 
-    // Ficha do contribuinte: junta os dados do(s) último(s) documento(s) de qualquer tipo para o CPF/CNPJ informado
+    // Ficha do contribuinte: dados do cadastro de pessoas + último(s) documento(s) de qualquer tipo para o CPF/CNPJ
     if (metodo === 'GET' && p === '/api/contribuinte') {
       exigeLogin();
       const dig = soDigitos(q.doc);
       if (dig.length !== 11 && dig.length !== 14) return { encontrado: false };
-      const todos = db.documentos.filter((d) => d.doc_num === dig).sort((a, c) => c.id - a.id);
-      if (!todos.length) return { encontrado: false };
+      const cad = db.contribuintes.find((c) => c.doc === dig);
+      const todos = db.documentos.filter((d) => d.doc_num === dig).sort((x, y) => y.id - x.id);
+      if (!cad && !todos.length) return { encontrado: false };
       const ativos = todos.filter((d) => d.status !== 'cancelado');
       const lista = ativos.length ? ativos : todos;
       const primeiro = (campos, filtro) => {
@@ -531,19 +551,41 @@
       };
       const alvaraComum = (d) => d.tipo === 'alvara' && d.variante !== 'festa' && d.variante !== 'festa2';
       const u = lista[0];
+      const dado = (campo, docs) => (cad && cad[campo]) || docs;
       return {
         encontrado: true,
-        ultimo: { numero: u.numero, tipo: u.tipo, nome: u.nome, data_emissao: u.data_emissao },
-        nome: primeiro(['razao_social', 'nome']),
-        endereco: primeiro(['endereco']),
-        cep_bairro: primeiro(['cep_bairro']),
-        insc_estadual: primeiro(['insc_estadual']),
-        insc_municipal: primeiro(['insc_municipal']),
-        nome_fantasia: primeiro(['nome_fantasia'], alvaraComum),
-        atividade_principal: primeiro(['atividade_principal'], alvaraComum),
-        atividade_secundaria: primeiro(['atividade_secundaria'], alvaraComum),
+        no_cadastro: !!cad,
+        ultimo: u ? { numero: u.numero, tipo: u.tipo, nome: u.nome, data_emissao: u.data_emissao } : null,
+        nome: dado('nome', primeiro(['razao_social', 'nome'])),
+        endereco: dado('endereco', primeiro(['endereco'])),
+        cep_bairro: dado('cep_bairro', primeiro(['cep_bairro'])),
+        insc_estadual: dado('insc_estadual', primeiro(['insc_estadual'])),
+        insc_municipal: dado('insc_municipal', primeiro(['insc_municipal'])),
+        nome_fantasia: dado('nome_fantasia', primeiro(['nome_fantasia'], alvaraComum)),
+        atividade_principal: dado('atividade_principal', primeiro(['atividade_principal'], alvaraComum)),
+        atividade_secundaria: dado('atividade_secundaria', primeiro(['atividade_secundaria'], alvaraComum)),
         data_licenciamento: primeiro(['data_licenciamento'], alvaraComum),
       };
+    }
+
+    // Cadastro de pessoas e empresas (só administrador)
+    if (p === '/api/cadastro' && metodo === 'GET') {
+      exigeLogin(true);
+      return db.contribuintes.slice().sort((x, y) => x.nome.localeCompare(y.nome, 'pt-BR'));
+    }
+    if (p === '/api/cadastro' && metodo === 'POST') {
+      exigeLogin(true);
+      const c = validaPessoa(b);
+      if (db.contribuintes.some((x) => x.doc === c.doc)) throw erro(400, 'Já existe um cadastro com este CPF/CNPJ.');
+      db.contribuintes.push(c); salva();
+      return { ok: true };
+    }
+    if ((m = p.match(/^\/api\/cadastro\/(\d{11}|\d{14})$/))) {
+      exigeLogin(true);
+      const i = db.contribuintes.findIndex((x) => x.doc === m[1]);
+      if (i < 0) throw erro(404, 'Cadastro não encontrado.');
+      if (metodo === 'DELETE') { db.contribuintes.splice(i, 1); salva(); return { ok: true }; }
+      if (metodo === 'PUT') { db.contribuintes[i] = validaPessoa(b, m[1]); salva(); return { ok: true }; }
     }
 
     /* administração */
@@ -630,7 +672,7 @@
       sistema: 'areial-alvara', versao: 2, exportado_em: new Date().toISOString(),
       dados: {
         usuarios: db.usuarios.map(({ id, usuario, nome, perfil, ativo }) => ({ id, usuario, nome, perfil, ativo })),
-        documentos: db.documentos, ruas: db.ruas, atividades: db.atividades,
+        documentos: db.documentos, ruas: db.ruas, atividades: db.atividades, contribuintes: db.contribuintes,
         config: db.config, proximos: db.proximos || {}, proxCad: db.proxCad,
       },
     });
@@ -655,6 +697,14 @@
     db.documentos = d.documentos.slice().sort((a, b) => a.id - b.id);
     db.ruas = cad(d.ruas);
     db.atividades = cad(d.atividades);
+    if (Array.isArray(d.contribuintes)) {
+      const mapa = new Map();
+      for (const c of d.contribuintes) {
+        const doc = soDigitos(c && (c.doc || c.cnpj_cpf));
+        if ((doc.length === 11 || doc.length === 14) && c.nome) mapa.set(doc, { ...c, doc, cnpj_cpf: formataDoc(doc) });
+      }
+      db.contribuintes = Array.from(mapa.values());
+    }
     db.config = { ...CONFIG_PADRAO, ...(d.config || {}) };
     db.proximos = d.proximos || {};
     db.proxCad = Math.max(Number(d.proxCad) || 1, ...db.ruas.map((r) => r.id + 1), ...db.atividades.map((a) => a.id + 1));
