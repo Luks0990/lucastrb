@@ -18,6 +18,11 @@
     }
   }
 
+  // Dados do último documento (de qualquer tipo) de um CPF/CNPJ, para preencher os formulários
+  async function fichaDoc(dig) {
+    try { const r = await api('GET', '/api/contribuinte?doc=' + dig); return r.encontrado ? r : null; } catch { return null; }
+  }
+
   function toast(msg, tipo = '') {
     const t = document.createElement('div');
     t.className = 'toast ' + tipo;
@@ -352,7 +357,8 @@
     const variante0 = base ? base.variante : 'fantasia';
     const sub0 = base && ehV2(base.variante) ? base.variante : 'funcionamento';
     const velha0 = base && !ehV2(base.variante) ? base.variante : 'fantasia';
-    const validade = maisUmAno(info.hoje);
+    const validadeNormal = maisUmAno(info.hoje);
+    const validadeFesta = maisDias(info.hoje, 7);
     const modelo0 = base ? (ehV2(base.variante) ? 'novo' : 'antigo') : (anoSel >= ANO2 ? 'novo' : 'antigo');
 
     el.innerHTML = `
@@ -369,6 +375,7 @@
           <div class="segmentado" id="seg-velho" role="radiogroup" aria-label="Modelo do alvará">
             <label><input type="radio" name="variante" value="fantasia" ${velha0 === 'fantasia' ? 'checked' : ''}><span>Com nome fantasia</span></label>
             <label><input type="radio" name="variante" value="praca" ${velha0 === 'praca' ? 'checked' : ''}><span>Praça (Nº do ponto)</span></label>
+            <label><input type="radio" name="variante" value="festa" ${velha0 === 'festa' ? 'checked' : ''}><span>Alvará de festa</span></label>
           </div>
           <div class="segmentado" id="seg-novo" role="radiogroup" aria-label="Tipo do alvará (modelo 2027)">
             <label><input type="radio" name="subtipo" value="funcionamento" ${sub0 === 'funcionamento' ? 'checked' : ''}><span>Funcionamento</span></label>
@@ -380,14 +387,14 @@
             <span class="ajuda">Digite o ano que precisar; o número já vem como o próximo da sequência daquele ano (0001/${anoSel}, 0002/${anoSel}…). Só altere o número se precisar. Esse mesmo número é impresso na Inscrição Municipal.</span></div>
           <div class="auto-info" style="grid-template-columns:repeat(2,minmax(0,1fr))">
             <div>Data da renovação<strong>${dataBR(info.hoje)}</strong></div>
-            <div>Data de validade<strong>${dataBR(validade)}</strong></div>
+            <div>Data de validade<strong id="v-validade">${dataBR(validadeNormal)}</strong></div>
           </div>
           <div id="aviso-existente"></div>
           <div class="campo"><label class="obrig" for="f-doc">CNPJ / CPF</label>
             <input id="f-doc" type="text" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00" value="${esc(b.cnpj_cpf || '')}" required>
             <span class="aviso-campo" id="aviso-doc"></span></div>
           <div class="campo"><label class="obrig" for="f-razao">Razão social</label><input id="f-razao" type="text" maxlength="120" value="${esc(b.razao_social || '')}" required></div>
-          <div class="campo" id="c-fantasia"><label for="f-fantasia">Nome fantasia</label><input id="f-fantasia" type="text" maxlength="120" value="${esc(b.nome_fantasia || '')}"></div>
+          <div class="campo" id="c-fantasia"><label for="f-fantasia" id="l-fantasia">Nome fantasia</label><input id="f-fantasia" type="text" maxlength="120" value="${esc(b.nome_fantasia || '')}"></div>
           <div class="campo" id="c-praca"><label class="obrig" for="f-praca">Praça – Nº</label><input id="f-praca" type="text" maxlength="40" value="${esc(b.praca_numero || '')}"><span class="ajuda" id="aj-praca">Aparece abaixo do número do alvará e dentro do quadro da razão social.</span></div>
           <div class="campo"><label class="obrig" for="f-end">Endereço</label><input id="f-end" type="text" maxlength="140" value="${esc(b.endereco || '')}" required>${dicaCad(nomesRuas, 'Ruas')}</div>
           <div class="campo"><label for="f-cep">CEP / bairro / cidade</label><input id="f-cep" type="text" maxlength="80" value="${esc(b.cep_bairro || '58.140-000 CENTRO AREIAL – PB')}"></div>
@@ -407,6 +414,18 @@
     const f = $('#f-alv');
     const val = (id) => $('#' + id).value;
     const variante = () => (novoModelo() ? $('input[name=subtipo]:checked', f).value : $('input[name=variante]:checked', f).value);
+    const ehFesta = () => !novoModelo() && variante() === 'festa';
+    const validadeAtual = () => (ehFesta() ? validadeFesta : validadeNormal);
+    let serieFesta = false;
+    async function buscaNumero() {
+      const a = Number(val('f-ano'));
+      if (!Number.isInteger(a) || a < 1950 || a > 2100) return;
+      try {
+        const r = await api('GET', `/api/proximo-numero?tipo=alvara&ano=${a}${ehFesta() ? '&variante=festa' : ''}`);
+        $('#f-num').value = Number(r.numero.split('/')[0]);
+        atualizaPrevia();
+      } catch (err) { toast(err.message, 'erro'); }
+    }
 
     function coleta() {
       const v = variante();
@@ -429,7 +448,7 @@
         nome_fantasia: up(c.nome_fantasia), praca_numero: up(c.praca_numero),
       };
       $('.zoom', $('#previa')).innerHTML = window.Doc.html({
-        tipo: 'alvara', variante: c.variante, numero: numeroDigitado(c), dados, data_emissao: info.hoje, data_validade: validade,
+        tipo: 'alvara', variante: c.variante, numero: numeroDigitado(c), dados, data_emissao: info.hoje, data_validade: validadeAtual(),
       });
     }
     function alternaVariante() {
@@ -443,6 +462,12 @@
       $('#f-praca').required = !novo && praca;
       $('label[for=f-praca]', f).classList.toggle('obrig', !novo);
       $('label[for=f-praca]', f).textContent = novo ? 'Praça Nº (opcional)' : 'Praça – Nº';
+      const festa = ehFesta();
+      $('#l-fantasia').textContent = festa ? 'Nome da festa / evento' : 'Nome fantasia';
+      $('#f-ativ1').required = !festa;
+      $('label[for=f-ativ1]', f).classList.toggle('obrig', !festa);
+      $('#v-validade').textContent = dataBR(validadeAtual());
+      if (festa !== serieFesta) { serieFesta = festa; buscaNumero(); }
       $('#aj-praca').textContent = novo ? 'Aparece abaixo da razão social. Se ficar em branco, o rótulo "PRAÇA Nº:" continua impresso.' : 'Aparece abaixo do número do alvará e dentro do quadro da razão social.';
     }
 
@@ -455,13 +480,9 @@
       if (e.target.id === 'f-ano') {
         const anoDigitado = Number(e.target.value);
         if (!Number.isInteger(anoDigitado) || anoDigitado < 1950 || anoDigitado > 2100) { toast('Digite um ano válido (entre 1950 e 2100).', 'erro'); return; }
-        try {
-          const r = await api('GET', `/api/proximo-numero?tipo=alvara&ano=${anoDigitado}`);
-          $('#f-num').value = Number(r.numero.split('/')[0]);
-          try { localStorage.setItem('areial_ano_num', e.target.value); } catch { /* ok */ }
-        } catch (err) { toast(err.message, 'erro'); }
+        try { localStorage.setItem('areial_ano_num', e.target.value); } catch { /* ok */ }
+        await buscaNumero();
       }
-      if (e.target.id === 'f-ano') alternaVariante();
       atualizaPrevia();
     });
 
@@ -472,8 +493,20 @@
       if (dig.length !== 11 && dig.length !== 14) { $('#aviso-existente').innerHTML = ''; return; }
       tBusca = setTimeout(async () => {
         try {
-          const r = await api('GET', `/api/documentos?tipo=alvara&q=${dig}&limite=5`);
-          const lista = r.itens.filter((d) => d.situacao !== 'cancelado');
+          // preenche sozinho os campos vazios com os dados do último documento deste CPF/CNPJ
+          const fi = await fichaDoc(dig);
+          if (fi) {
+            let n = 0;
+            const vazio = (id, v) => { if (v && !$('#' + id).value.trim()) { $('#' + id).value = v; n++; } };
+            if (!ehFesta()) vazio('f-fantasia', fi.nome_fantasia);
+            vazio('f-razao', fi.nome); vazio('f-end', fi.endereco); vazio('f-ie', fi.insc_estadual);
+            if (!ehFesta()) { vazio('f-ativ1', fi.atividade_principal); vazio('f-ativ2', fi.atividade_secundaria); }
+            if (fi.cep_bairro && val('f-cep').trim() === '58.140-000 CENTRO AREIAL – PB' && fi.cep_bairro !== val('f-cep')) { $('#f-cep').value = fi.cep_bairro; n++; }
+            if (fi.data_licenciamento && val('f-lic') === info.hoje && fi.data_licenciamento <= info.hoje && !ehFesta()) { $('#f-lic').value = fi.data_licenciamento; n++; }
+            if (n) { atualizaPrevia(); toast('Dados do último cadastro deste CPF/CNPJ foram preenchidos. Confira antes de emitir.', 'ok'); }
+          }
+          const r = await api('GET', `/api/documentos?tipo=alvara&q=${dig}&limite=10`);
+          const lista = r.itens.filter((d) => d.situacao !== 'cancelado' && (d.variante === 'festa') === ehFesta());
           if (!lista.length) { $('#aviso-existente').innerHTML = ''; return; }
           const u = lista[0];
           const vig = lista.find((d) => d.situacao === 'vigente');
@@ -569,6 +602,8 @@
       const dig = $('#c-doc').value.replace(/\D/g, '');
       if (dig.length !== 11 && dig.length !== 14) { $('#aviso-existente').innerHTML = ''; return; }
       tBusca = setTimeout(async () => {
+        const fi = await fichaDoc(dig);
+        if (fi && fi.nome && !$('#c-nome').value.trim()) { $('#c-nome').value = fi.nome; atualizaPrevia(); toast('Nome preenchido com o último cadastro deste CPF/CNPJ.', 'ok'); }
         try {
           const r = await api('GET', `/api/documentos?tipo=certidao&q=${dig}&limite=5`);
           const u = r.itens.find((d) => d.situacao !== 'cancelado');
@@ -667,8 +702,22 @@
       });
     }
     autocompletar($('#g-end'), ruas.map((r) => r.nome), 'rua');
+    let tGuia;
+    function preencheGuia() {
+      clearTimeout(tGuia);
+      const dig = v('g-doc').replace(/\D/g, '');
+      if (dig.length !== 11 && dig.length !== 14) return;
+      tGuia = setTimeout(async () => {
+        const fi = await fichaDoc(dig);
+        if (!fi) return;
+        let n = 0;
+        const vazio = (id, x) => { if (x && !$('#' + id).value.trim()) { $('#' + id).value = x; n++; } };
+        vazio('g-nome', fi.nome); vazio('g-im', fi.insc_municipal); vazio('g-end', fi.endereco);
+        if (n) { atualizaPrevia(); toast('Dados do último cadastro deste CPF/CNPJ foram preenchidos. Confira antes de emitir.', 'ok'); }
+      }, 300);
+    }
     f.addEventListener('input', (e) => {
-      if (e.target.id === 'g-doc') { e.target.value = maskDoc(e.target.value); $('#aviso-doc').textContent = docAviso(e.target.value); }
+      if (e.target.id === 'g-doc') { e.target.value = maskDoc(e.target.value); $('#aviso-doc').textContent = docAviso(e.target.value); preencheGuia(); }
       if (e.target.id === 'g-fcpf') e.target.value = maskDoc(e.target.value);
       atualizaPrevia();
     });
@@ -685,6 +734,7 @@
     };
     atualizaPrevia();
     observaZoom($('#previa'), 12);
+    if (q.doc) preencheGuia();
   }
 
   /* ============================================================= pesquisa */
@@ -839,8 +889,8 @@
     el.innerHTML = `<div class="cartao" style="max-width:420px;margin-bottom:16px"><div class="campo" style="margin:0"><label for="n-ano">Ano da numeração</label>
       <input id="n-ano" type="number" min="1950" max="2100" step="1" value="${c.ano}" style="max-width:110px"></div></div>
       <div class="grade-adm">
-      ${['alvara', 'certidao', 'guia'].map((t) => `<form class="cartao" data-t="${t}">
-        <h2>${{ alvara: 'Alvará', certidao: 'Certidão', guia: 'Guia' }[t]} — próximo número</h2>
+      ${['alvara', 'festa', 'certidao', 'guia'].map((t) => `<form class="cartao" data-t="${t}">
+        <h2>${{ alvara: 'Alvará', festa: 'Alvará de festa', certidao: 'Certidão', guia: 'Guia' }[t]} — próximo número</h2>
         <div class="auto-info" style="grid-template-columns:1fr"><div>Próximo número a ser emitido em ${c.ano}<strong>${fmt(c[t])}</strong></div></div>
         <div class="campo"><label for="n-${t}">Alterar o próximo número para</label><input id="n-${t}" type="number" min="0" max="999999" value="${c[t]}" required>
           <span class="ajuda">Para começar do zero, digite 0 (fica ${fmt(0)}). Se o último emitido fora do sistema foi o ${fmt(350)}, digite 351. Depois que há documentos no ano, só é possível aumentar.</span></div>

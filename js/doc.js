@@ -22,9 +22,10 @@
   function alvaraHTML(doc) {
     const d = doc.dados || {};
     const praca = doc.variante === 'praca';
+    const festa = doc.variante === 'festa';
     const linha2 = praca
       ? `<b>PRAÇA – Nº:</b> ${esc(d.praca_numero)}`
-      : `<b>NOME FANTASIA:</b> ${esc(d.nome_fantasia)}`;
+      : festa ? `<b>NOME DA FESTA / EVENTO:</b> ${esc(d.nome_fantasia)}` : `<b>NOME FANTASIA:</b> ${esc(d.nome_fantasia)}`;
     const im = 'Nº ' + esc(doc.numero || '0000/0000');
     const ie = d.insc_estadual ? esc(d.insc_estadual) : '—';
     const sec = d.atividade_secundaria ? esc(d.atividade_secundaria) : '';
@@ -34,7 +35,7 @@
   <img class="marca" src="img/marca-dagua.png" alt="">
   <img class="al-brasao" src="img/brasao-alvara.png" alt="Brasão de Areial">
   <div class="al-header">Estado da Paraíba<br>Prefeitura Municipal de Areial<br>Secretaria Municipal de Finanças</div>
-  <h1 class="al-titulo">ALVARÁ DE LICENÇA DE LOCALIZAÇÃO<br>E FUNCIONAMENTO</h1>
+  <h1 class="al-titulo">${festa ? 'ALVARÁ DE LICENÇA PARA<br>REALIZAÇÃO DE FESTA' : 'ALVARÁ DE LICENÇA DE LOCALIZAÇÃO<br>E FUNCIONAMENTO'}</h1>
   <div class="al-numero">Nº ${esc(doc.numero || '0000/0000')}</div>
   ${praca ? `<div class="al-praca"><span>PRAÇA - Nº ${esc(d.praca_numero || '0')}</span></div>` : ''}
 
@@ -49,7 +50,7 @@
     <div class="box b-ativ"><b>ATIVIDADE PRINCIPAL:</b> ${esc(d.atividade_principal)}<br><b>ATIVIDADE SECUNDÁRIA:</b> ${sec}</div>
     <div class="grp g2">
       <div class="box lic"><b>DATA DO LICENCIAMENTO<br><span class="v-lic">${dataBR(d.data_licenciamento)}</span></b></div>
-      <div class="box ren"><b>DATA DA RENOVAÇÃO<br><span class="v-ren">${dataBR(doc.data_emissao)}</span></b></div>
+      <div class="box ren"><b>${festa ? 'DATA DE EMISSÃO' : 'DATA DA RENOVAÇÃO'}<br><span class="v-ren">${dataBR(doc.data_emissao)}</span></b></div>
       <div class="box val"><b>DATA DE VALIDADE<br><span class="v-val">${dataBR(doc.data_validade)}</span></b></div>
     </div>
     <div class="box b-obs">${esc(d.observacoes)}</div>

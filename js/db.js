@@ -86,7 +86,10 @@
   let fila = [];
   const ultimo = new Map(); // "colecao/id" -> JSON como está no servidor
 
-  const chaveDoc = (d) => `${d.tipo}-${d.ano}-${d.numero_seq}`;
+  // "série" de numeração: o alvará de festa tem sequência própria (começa em 1000); os demais usam o próprio tipo
+  const serieDe = (tipo, variante) => (tipo === 'alvara' && variante === 'festa' ? 'festa' : tipo);
+  const INICIO_SERIE = { festa: 1000 };
+  const chaveDoc = (d) => `${serieDe(d.tipo, d.variante)}-${d.ano}-${d.numero_seq}`;
   const metaJson = () => JSON.stringify({ config: cache.config, proximos: cache.proximos || {}, proxCad: cache.proxCad });
 
   function ouve(ref, aoReceber) {
@@ -292,7 +295,7 @@
 
   /* ------------------------------------------------------------ documentos */
   function maxSeq(tipo, ano) {
-    const l = carrega().documentos.filter((d) => d.tipo === tipo && d.ano === ano);
+    const l = carrega().documentos.filter((d) => serieDe(d.tipo, d.variante) === tipo && d.ano === ano);
     return l.length ? Math.max(...l.map((d) => d.numero_seq)) : null;
   }
   function proximoSeq(tipo, ano) {
@@ -300,15 +303,15 @@
     db.proximos = db.proximos || {};
     const base = db.proximos[`${tipo}-${ano}`];
     const m = maxSeq(tipo, ano);
-    return Math.max(base === undefined ? 1 : base, m === null ? 0 : m + 1);
+    return Math.max(base === undefined ? (INICIO_SERIE[tipo] || 1) : base, m === null ? 0 : m + 1);
   }
   const ANO_MODELO_2 = 2027; // a partir deste ano de numeração vale o modelo PROTOTIPO_002
   function validaAlvara(b, ano) {
     // O modelo vem da variante escolhida na tela (não depende do ano). Sem variante válida, usa o ano como antes.
     const ehNovo = b.variante === 'funcionamento' || b.variante === 'veiculo';
-    const ehAntigo = b.variante === 'fantasia' || b.variante === 'praca';
+    const ehAntigo = b.variante === 'fantasia' || b.variante === 'praca' || b.variante === 'festa';
     const novo = ehNovo ? true : ehAntigo ? false : ano >= ANO_MODELO_2;
-    const variante = novo ? (b.variante === 'veiculo' ? 'veiculo' : 'funcionamento') : (b.variante === 'praca' ? 'praca' : 'fantasia');
+    const variante = novo ? (b.variante === 'veiculo' ? 'veiculo' : 'funcionamento') : (b.variante === 'praca' ? 'praca' : b.variante === 'festa' ? 'festa' : 'fantasia');
     const doc = soDigitos(b.cnpj_cpf);
     if (doc.length !== 11 && doc.length !== 14) throw erro(400, 'CNPJ/CPF inválido: informe 11 dígitos (CPF) ou 14 dígitos (CNPJ).');
     const lic = String(b.data_licenciamento || '');
@@ -320,7 +323,7 @@
       cep_bairro: texto(b.cep_bairro || '58.140-000 CENTRO AREIAL – PB', 'CEP/Bairro', { max: 80 }).toUpperCase(),
       cnpj_cpf: formataDoc(doc),
       insc_estadual: texto(b.insc_estadual, 'Inscrição estadual', { max: 30 }),
-      atividade_principal: texto(b.atividade_principal, 'Atividade principal', { max: 160, obrigatorio: true }).toUpperCase(),
+      atividade_principal: texto(b.atividade_principal, 'Atividade principal', { max: 160, obrigatorio: variante !== 'festa' }).toUpperCase(),
       atividade_secundaria: texto(b.atividade_secundaria, 'Atividade secundária', { max: 160 }).toUpperCase(),
       data_licenciamento: lic,
       observacoes: texto(b.observacoes, 'Observações', { max: 260 }),
@@ -387,18 +390,19 @@
     const hoje = hojeISO();
     const ano = tipo === 'alvara' ? anoNumeracao(body.ano_numeracao) : Number(hoje.slice(0, 4));
     const v = tipo === 'alvara' ? validaAlvara(body, ano) : tipo === 'guia' ? validaGuia(body) : validaCertidao(body, db.config);
-    let seq = proximoSeq(tipo, ano);
+    const serie = serieDe(tipo, v.variante);
+    let seq = proximoSeq(serie, ano);
     if (body.numero_seq !== undefined && body.numero_seq !== '' && body.numero_seq !== null) {
       seq = parseInt(body.numero_seq, 10);
       if (!Number.isInteger(seq) || seq < 0 || seq > 999999) throw erro(400, 'Número do documento inválido.');
-      if (db.documentos.some((d) => d.tipo === tipo && d.ano === ano && d.numero_seq === seq)) throw erro(400, `O nº ${numeroFmt(seq, ano)} já foi usado. Use o próximo número sugerido.`);
+      if (db.documentos.some((d) => serieDe(d.tipo, d.variante) === serie && d.ano === ano && d.numero_seq === seq)) throw erro(400, `O nº ${numeroFmt(seq, ano)} já foi usado. Use o próximo número sugerido.`);
     }
     db.proximos = db.proximos || {};
-    db.proximos[`${tipo}-${ano}`] = Math.max(seq + 1, db.proximos[`${tipo}-${ano}`] || 0);
+    db.proximos[`${serie}-${ano}`] = Math.max(seq + 1, db.proximos[`${serie}-${ano}`] || 0);
     const doc = {
       id: novoId(), tipo, variante: v.variante, ano, numero_seq: seq, numero: numeroFmt(seq, ano),
       nome: v.nome, nome_busca: normaliza(`${v.nome} ${v.extra}`), doc_num: v.doc, dados: v.d,
-      data_emissao: hoje, data_validade: tipo === 'alvara' ? maisUmAno(hoje) : tipo === 'guia' ? (v.d.vencimento || hoje) : maisDias(hoje, v.d.validade_dias),
+      data_emissao: hoje, data_validade: v.variante === 'festa' ? maisDias(hoje, 7) : tipo === 'alvara' ? maisUmAno(hoje) : tipo === 'guia' ? (v.d.vencimento || hoje) : maisDias(hoje, v.d.validade_dias),
       status: 'ativo', cancelado_motivo: null, cancelado_em: null, emitido_por_nome: user.nome, criado_em: agoraSQL(),
     };
     db.documentos.push(doc);
@@ -450,7 +454,8 @@
       exigeLogin();
       const tipo = ['certidao', 'guia'].includes(q.tipo) ? q.tipo : 'alvara';
       const ano = tipo === 'alvara' ? anoNumeracao(q.ano) : Number(hojeISO().slice(0, 4));
-      return { numero: numeroFmt(proximoSeq(tipo, ano), ano), hoje: hojeISO(), config: { ...db.config } };
+      const serie = tipo === 'alvara' && q.variante === 'festa' ? 'festa' : tipo;
+      return { numero: numeroFmt(proximoSeq(serie, ano), ano), hoje: hojeISO(), config: { ...db.config } };
     }
     if (metodo === 'POST' && p === '/api/documentos') {
       const us = exigeLogin();
@@ -487,6 +492,39 @@
       };
     }
 
+    // Ficha do contribuinte: junta os dados do(s) último(s) documento(s) de qualquer tipo para o CPF/CNPJ informado
+    if (metodo === 'GET' && p === '/api/contribuinte') {
+      exigeLogin();
+      const dig = soDigitos(q.doc);
+      if (dig.length !== 11 && dig.length !== 14) return { encontrado: false };
+      const todos = db.documentos.filter((d) => d.doc_num === dig).sort((a, c) => c.id - a.id);
+      if (!todos.length) return { encontrado: false };
+      const ativos = todos.filter((d) => d.status !== 'cancelado');
+      const lista = ativos.length ? ativos : todos;
+      const primeiro = (campos, filtro) => {
+        for (const d of lista) {
+          if (filtro && !filtro(d)) continue;
+          for (const c of campos) { const v = d.dados && d.dados[c]; if (v) return String(v); }
+        }
+        return '';
+      };
+      const alvaraComum = (d) => d.tipo === 'alvara' && d.variante !== 'festa';
+      const u = lista[0];
+      return {
+        encontrado: true,
+        ultimo: { numero: u.numero, tipo: u.tipo, nome: u.nome, data_emissao: u.data_emissao },
+        nome: primeiro(['razao_social', 'nome']),
+        endereco: primeiro(['endereco']),
+        cep_bairro: primeiro(['cep_bairro']),
+        insc_estadual: primeiro(['insc_estadual']),
+        insc_municipal: primeiro(['insc_municipal']),
+        nome_fantasia: primeiro(['nome_fantasia'], alvaraComum),
+        atividade_principal: primeiro(['atividade_principal'], alvaraComum),
+        atividade_secundaria: primeiro(['atividade_secundaria'], alvaraComum),
+        data_licenciamento: primeiro(['data_licenciamento'], alvaraComum),
+      };
+    }
+
     /* administração */
     if (metodo === 'GET' && p === '/api/config') { exigeLogin(true); return { ...db.config }; }
     if (metodo === 'PUT' && p === '/api/config') {
@@ -504,11 +542,11 @@
       exigeLogin(true);
       const atual = Number(hojeISO().slice(0, 4));
       const ano = anoNumeracao(q.ano);
-      return { ano, anos: [atual - 1, atual, atual + 1], alvara: proximoSeq('alvara', ano), certidao: proximoSeq('certidao', ano), guia: proximoSeq('guia', ano) };
+      return { ano, anos: [atual - 1, atual, atual + 1], alvara: proximoSeq('alvara', ano), festa: proximoSeq('festa', ano), certidao: proximoSeq('certidao', ano), guia: proximoSeq('guia', ano) };
     }
     if (metodo === 'PUT' && p === '/api/contadores') {
       exigeLogin(true);
-      const tipo = ['certidao', 'guia'].includes(b.tipo) ? b.tipo : 'alvara';
+      const tipo = ['certidao', 'guia', 'festa'].includes(b.tipo) ? b.tipo : 'alvara';
       const ano = anoNumeracao(b.ano);
       const prox = parseInt(b.proximo, 10);
       if (!Number.isInteger(prox) || prox < 0 || prox > 999999) throw erro(400, 'Informe um número válido.');
