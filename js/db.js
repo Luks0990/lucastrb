@@ -87,7 +87,7 @@
   const ultimo = new Map(); // "colecao/id" -> JSON como está no servidor
 
   // "série" de numeração: o alvará de festa tem sequência própria (começa em 1000); os demais usam o próprio tipo
-  const serieDe = (tipo, variante) => (tipo === 'alvara' && variante === 'festa' ? 'festa' : tipo);
+  const serieDe = (tipo, variante) => (tipo === 'alvara' && (variante === 'festa' || variante === 'festa2') ? 'festa' : tipo);
   const INICIO_SERIE = { festa: 1000 };
   const chaveDoc = (d) => `${serieDe(d.tipo, d.variante)}-${d.ano}-${d.numero_seq}`;
   const metaJson = () => JSON.stringify({ config: cache.config, proximos: cache.proximos || {}, proxCad: cache.proxCad });
@@ -308,10 +308,10 @@
   const ANO_MODELO_2 = 2027; // a partir deste ano de numeração vale o modelo PROTOTIPO_002
   function validaAlvara(b, ano) {
     // O modelo vem da variante escolhida na tela (não depende do ano). Sem variante válida, usa o ano como antes.
-    const ehNovo = b.variante === 'funcionamento' || b.variante === 'veiculo';
+    const ehNovo = b.variante === 'funcionamento' || b.variante === 'veiculo' || b.variante === 'festa2';
     const ehAntigo = b.variante === 'fantasia' || b.variante === 'praca' || b.variante === 'festa';
     const novo = ehNovo ? true : ehAntigo ? false : ano >= ANO_MODELO_2;
-    const variante = novo ? (b.variante === 'veiculo' ? 'veiculo' : 'funcionamento') : (b.variante === 'praca' ? 'praca' : b.variante === 'festa' ? 'festa' : 'fantasia');
+    const variante = novo ? (b.variante === 'veiculo' ? 'veiculo' : b.variante === 'festa2' ? 'festa2' : 'funcionamento') : (b.variante === 'praca' ? 'praca' : b.variante === 'festa' ? 'festa' : 'fantasia');
     const doc = soDigitos(b.cnpj_cpf);
     if (doc.length !== 11 && doc.length !== 14) throw erro(400, 'CNPJ/CPF inválido: informe 11 dígitos (CPF) ou 14 dígitos (CNPJ).');
     const lic = String(b.data_licenciamento || '');
@@ -323,16 +323,17 @@
       cep_bairro: texto(b.cep_bairro || '58.140-000 CENTRO AREIAL – PB', 'CEP/Bairro', { max: 80 }).toUpperCase(),
       cnpj_cpf: formataDoc(doc),
       insc_estadual: texto(b.insc_estadual, 'Inscrição estadual', { max: 30 }),
-      atividade_principal: texto(b.atividade_principal, 'Atividade principal', { max: 160, obrigatorio: variante !== 'festa' }).toUpperCase(),
+      atividade_principal: texto(b.atividade_principal, 'Atividade principal', { max: 160, obrigatorio: true }).toUpperCase(),
       atividade_secundaria: texto(b.atividade_secundaria, 'Atividade secundária', { max: 160 }).toUpperCase(),
       data_licenciamento: lic,
       observacoes: texto(b.observacoes, 'Observações', { max: 260 }),
     };
-    if (novo && variante === 'veiculo') d.praca_numero = texto(b.praca_numero, 'Praça Nº', { max: 40 }).toUpperCase();
+    if (variante === 'festa' || variante === 'festa2') d.barraca_numero = texto(b.barraca_numero, 'Barraca Nº', { max: 40, obrigatorio: true }).toUpperCase();
+    else if (novo && variante === 'veiculo') d.praca_numero = texto(b.praca_numero, 'Praça Nº', { max: 40 }).toUpperCase();
     else if (novo) d.nome_fantasia = texto(b.nome_fantasia, 'Nome fantasia', { max: 120 }).toUpperCase();
     else if (variante === 'praca') d.praca_numero = texto(b.praca_numero, 'Praça – Nº', { max: 40, obrigatorio: true }).toUpperCase();
     else d.nome_fantasia = texto(b.nome_fantasia, 'Nome fantasia', { max: 120 }).toUpperCase();
-    return { variante, doc, d, nome: d.razao_social, extra: d.nome_fantasia || '' };
+    return { variante, doc, d, nome: d.razao_social, extra: d.nome_fantasia || (d.barraca_numero ? 'BARRACA ' + d.barraca_numero : '') };
   }
   function validaGuia(b) {
     const doc = soDigitos(b.cnpj_cpf);
@@ -402,7 +403,7 @@
     const doc = {
       id: novoId(), tipo, variante: v.variante, ano, numero_seq: seq, numero: numeroFmt(seq, ano),
       nome: v.nome, nome_busca: normaliza(`${v.nome} ${v.extra}`), doc_num: v.doc, dados: v.d,
-      data_emissao: hoje, data_validade: v.variante === 'festa' ? maisDias(hoje, 7) : tipo === 'alvara' ? maisUmAno(hoje) : tipo === 'guia' ? (v.d.vencimento || hoje) : maisDias(hoje, v.d.validade_dias),
+      data_emissao: hoje, data_validade: serie === 'festa' ? maisDias(hoje, 7) : tipo === 'alvara' ? maisUmAno(hoje) : tipo === 'guia' ? (v.d.vencimento || hoje) : maisDias(hoje, v.d.validade_dias),
       status: 'ativo', cancelado_motivo: null, cancelado_em: null, emitido_por_nome: user.nome, criado_em: agoraSQL(),
     };
     db.documentos.push(doc);
@@ -528,7 +529,7 @@
         }
         return '';
       };
-      const alvaraComum = (d) => d.tipo === 'alvara' && d.variante !== 'festa';
+      const alvaraComum = (d) => d.tipo === 'alvara' && d.variante !== 'festa' && d.variante !== 'festa2';
       const u = lista[0];
       return {
         encontrado: true,

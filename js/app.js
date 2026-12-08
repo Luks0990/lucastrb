@@ -389,7 +389,7 @@
     const b = base ? base.dados : {};
     const ANO2 = 2027;
     const novoModelo = () => $('input[name=modelo]:checked', $('#f-alv')).value === 'novo';
-    const ehV2 = (v) => v === 'funcionamento' || v === 'veiculo';
+    const ehV2 = (v) => v === 'funcionamento' || v === 'veiculo' || v === 'festa2';
     const variante0 = base ? base.variante : 'fantasia';
     const sub0 = base && ehV2(base.variante) ? base.variante : 'funcionamento';
     const velha0 = base && !ehV2(base.variante) ? base.variante : 'fantasia';
@@ -416,6 +416,7 @@
           <div class="segmentado" id="seg-novo" role="radiogroup" aria-label="Tipo do alvará (modelo 2027)">
             <label><input type="radio" name="subtipo" value="funcionamento" ${sub0 === 'funcionamento' ? 'checked' : ''}><span>Funcionamento</span></label>
             <label><input type="radio" name="subtipo" value="veiculo" ${sub0 === 'veiculo' ? 'checked' : ''}><span>Veículo 🚗</span></label>
+            <label><input type="radio" name="subtipo" value="festa2" ${sub0 === 'festa2' ? 'checked' : ''}><span>Festa 🎉</span></label>
           </div>
           <div class="campo"><label class="obrig" for="f-num">Nº do alvará</label>
             <div style="display:flex;align-items:center;gap:8px"><input id="f-num" type="number" min="0" max="999999" style="max-width:130px" value="${info.numero.split('/')[0] * 1}" required><b>/</b>
@@ -430,8 +431,9 @@
             <input id="f-doc" type="text" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00" value="${esc(b.cnpj_cpf || '')}" required>
             <span class="aviso-campo" id="aviso-doc"></span></div>
           <div class="campo"><label class="obrig" for="f-razao">Razão social</label><input id="f-razao" type="text" maxlength="120" value="${esc(b.razao_social || '')}" required></div>
-          <div class="campo" id="c-fantasia"><label for="f-fantasia" id="l-fantasia">Nome fantasia</label><input id="f-fantasia" type="text" maxlength="120" value="${esc(b.nome_fantasia || '')}"></div>
+          <div class="campo" id="c-fantasia"><label for="f-fantasia">Nome fantasia</label><input id="f-fantasia" type="text" maxlength="120" value="${esc(b.nome_fantasia || '')}"></div>
           <div class="campo" id="c-praca"><label class="obrig" for="f-praca">Praça – Nº</label><input id="f-praca" type="text" maxlength="40" value="${esc(b.praca_numero || '')}"><span class="ajuda" id="aj-praca">Aparece abaixo do número do alvará e dentro do quadro da razão social.</span></div>
+          <div class="campo oculto" id="c-barraca"><label class="obrig" for="f-barraca">Barraca – Nº</label><input id="f-barraca" type="text" maxlength="40" value="${esc(b.barraca_numero || '')}"><span class="ajuda">Número da barraca. Aparece no alvará no lugar do nome fantasia.</span></div>
           <div class="campo"><label class="obrig" for="f-end">Endereço</label><input id="f-end" type="text" maxlength="140" value="${esc(b.endereco || '')}" required>${dicaCad(nomesRuas, 'Ruas')}</div>
           <div class="campo"><label for="f-cep">CEP / bairro / cidade</label><input id="f-cep" type="text" maxlength="80" value="${esc(b.cep_bairro || '58.140-000 CENTRO AREIAL – PB')}"></div>
           <div class="campo"><label for="f-ie">Inscrição estadual</label><input id="f-ie" type="text" maxlength="30" value="${esc(b.insc_estadual || '')}"></div>
@@ -450,7 +452,7 @@
     const f = $('#f-alv');
     const val = (id) => $('#' + id).value;
     const variante = () => (novoModelo() ? $('input[name=subtipo]:checked', f).value : $('input[name=variante]:checked', f).value);
-    const ehFesta = () => !novoModelo() && variante() === 'festa';
+    const ehFesta = () => variante() === 'festa' || variante() === 'festa2';
     const validadeAtual = () => (ehFesta() ? validadeFesta : validadeNormal);
     let serieFesta = false;
     async function buscaNumero() {
@@ -466,7 +468,7 @@
     function coleta() {
       const v = variante();
       return {
-        tipo: 'alvara', variante: v, razao_social: val('f-razao'), nome_fantasia: val('f-fantasia'), praca_numero: val('f-praca'),
+        tipo: 'alvara', variante: v, razao_social: val('f-razao'), nome_fantasia: val('f-fantasia'), praca_numero: val('f-praca'), barraca_numero: val('f-barraca'),
         endereco: val('f-end'), cep_bairro: val('f-cep'), cnpj_cpf: val('f-doc'), numero_seq: val('f-num'), ano_numeracao: Number(val('f-ano')),
         insc_estadual: val('f-ie'), atividade_principal: val('f-ativ1'), atividade_secundaria: val('f-ativ2'),
         data_licenciamento: val('f-lic'), observacoes: val('f-obs'),
@@ -481,7 +483,7 @@
         insc_estadual: c.insc_estadual.trim(),
         atividade_principal: up(c.atividade_principal), atividade_secundaria: up(c.atividade_secundaria),
         data_licenciamento: c.data_licenciamento, observacoes: c.observacoes.trim(),
-        nome_fantasia: up(c.nome_fantasia), praca_numero: up(c.praca_numero),
+        nome_fantasia: up(c.nome_fantasia), praca_numero: up(c.praca_numero), barraca_numero: up(c.barraca_numero),
       };
       $('.zoom', $('#previa')).innerHTML = window.Doc.html({
         tipo: 'alvara', variante: c.variante, numero: numeroDigitado(c), dados, data_emissao: info.hoje, data_validade: validadeAtual(),
@@ -493,15 +495,14 @@
       $('#seg-velho').classList.toggle('oculto', novo);
       $('#seg-novo').classList.toggle('oculto', !novo);
       const veic = variante() === 'veiculo';
-      $('#c-fantasia').classList.toggle('oculto', novo ? veic : praca);
+      $('#c-fantasia').classList.toggle('oculto', (novo ? veic : praca) || ehFesta());
       $('#c-praca').classList.toggle('oculto', novo ? !veic : !praca);
       $('#f-praca').required = !novo && praca;
       $('label[for=f-praca]', f).classList.toggle('obrig', !novo);
       $('label[for=f-praca]', f).textContent = novo ? 'Praça Nº (opcional)' : 'Praça – Nº';
       const festa = ehFesta();
-      $('#l-fantasia').textContent = festa ? 'Nome da festa / evento' : 'Nome fantasia';
-      $('#f-ativ1').required = !festa;
-      $('label[for=f-ativ1]', f).classList.toggle('obrig', !festa);
+      $('#c-barraca').classList.toggle('oculto', !festa);
+      $('#f-barraca').required = festa;
       $('#v-validade').textContent = dataBR(validadeAtual());
       if (festa !== serieFesta) { serieFesta = festa; buscaNumero(); }
       $('#aj-praca').textContent = novo ? 'Aparece abaixo da razão social. Se ficar em branco, o rótulo "PRAÇA Nº:" continua impresso.' : 'Aparece abaixo do número do alvará e dentro do quadro da razão social.';
@@ -534,15 +535,15 @@
           if (fi) {
             let n = 0;
             const vazio = (id, v) => { if (v && !$('#' + id).value.trim()) { $('#' + id).value = v; n++; } };
-            if (!ehFesta()) vazio('f-fantasia', fi.nome_fantasia);
+            vazio('f-fantasia', fi.nome_fantasia);
             vazio('f-razao', fi.nome); vazio('f-end', fi.endereco); vazio('f-ie', fi.insc_estadual);
-            if (!ehFesta()) { vazio('f-ativ1', fi.atividade_principal); vazio('f-ativ2', fi.atividade_secundaria); }
+            vazio('f-ativ1', fi.atividade_principal); vazio('f-ativ2', fi.atividade_secundaria);
             if (fi.cep_bairro && val('f-cep').trim() === '58.140-000 CENTRO AREIAL – PB' && fi.cep_bairro !== val('f-cep')) { $('#f-cep').value = fi.cep_bairro; n++; }
             if (fi.data_licenciamento && val('f-lic') === info.hoje && fi.data_licenciamento <= info.hoje && !ehFesta()) { $('#f-lic').value = fi.data_licenciamento; n++; }
             if (n) { atualizaPrevia(); toast('Dados do último cadastro deste CPF/CNPJ foram preenchidos. Confira antes de emitir.', 'ok'); }
           }
           const r = await api('GET', `/api/documentos?tipo=alvara&q=${dig}&limite=10`);
-          const lista = r.itens.filter((d) => d.situacao !== 'cancelado' && (d.variante === 'festa') === ehFesta());
+          const lista = r.itens.filter((d) => d.situacao !== 'cancelado' && (d.variante === 'festa' || d.variante === 'festa2') === ehFesta());
           if (!lista.length) { $('#aviso-existente').innerHTML = ''; return; }
           const u = lista[0];
           const vig = lista.find((d) => d.situacao === 'vigente');
@@ -556,7 +557,7 @@
             const rd = $('input[name=' + (ehV2(full.variante) ? 'subtipo' : 'variante') + '][value=' + full.variante + ']', f);
             if (rd) rd.checked = true;
             const set = (id, v) => { $('#' + id).value = v || ''; };
-            set('f-razao', d.razao_social); set('f-fantasia', d.nome_fantasia); set('f-praca', d.praca_numero); set('f-end', d.endereco);
+            set('f-razao', d.razao_social); set('f-fantasia', d.nome_fantasia); set('f-praca', d.praca_numero); set('f-barraca', d.barraca_numero); set('f-end', d.endereco);
             set('f-cep', d.cep_bairro); set('f-ie', d.insc_estadual); set('f-ativ1', d.atividade_principal);
             set('f-ativ2', d.atividade_secundaria); set('f-lic', d.data_licenciamento); set('f-obs', d.observacoes);
             alternaVariante(); atualizaPrevia(); toast('Dados preenchidos. Confira antes de emitir.', 'ok');

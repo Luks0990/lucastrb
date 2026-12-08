@@ -25,7 +25,7 @@
     const festa = doc.variante === 'festa';
     const linha2 = praca
       ? `<b>PRAÇA – Nº:</b> ${esc(d.praca_numero)}`
-      : festa ? `<b>NOME DA FESTA / EVENTO:</b> ${esc(d.nome_fantasia)}` : `<b>NOME FANTASIA:</b> ${esc(d.nome_fantasia)}`;
+      : festa ? `<b>BARRACA – Nº:</b> ${esc(d.barraca_numero)}` : `<b>NOME FANTASIA:</b> ${esc(d.nome_fantasia)}`;
     const im = 'Nº ' + esc(doc.numero || '0000/0000');
     const ie = d.insc_estadual ? esc(d.insc_estadual) : '—';
     const sec = d.atividade_secundaria ? esc(d.atividade_secundaria) : '';
@@ -35,9 +35,9 @@
   <img class="marca" src="img/marca-dagua.png" alt="">
   <img class="al-brasao" src="img/brasao-alvara.png" alt="Brasão de Areial">
   <div class="al-header">Estado da Paraíba<br>Prefeitura Municipal de Areial<br>Secretaria Municipal de Finanças</div>
-  <h1 class="al-titulo">${festa ? 'ALVARÁ DE LICENÇA PARA<br>REALIZAÇÃO DE FESTA' : 'ALVARÁ DE LICENÇA DE LOCALIZAÇÃO<br>E FUNCIONAMENTO'}</h1>
+  <h1 class="al-titulo">ALVARÁ DE LICENÇA DE LOCALIZAÇÃO<br>E FUNCIONAMENTO</h1>
   <div class="al-numero">Nº ${esc(doc.numero || '0000/0000')}</div>
-  ${praca ? `<div class="al-praca"><span>PRAÇA - Nº ${esc(d.praca_numero || '0')}</span></div>` : ''}
+  ${praca ? `<div class="al-praca"><span>PRAÇA - Nº ${esc(d.praca_numero || '0')}</span></div>` : festa ? `<div class="al-praca"><span>BARRACA - Nº ${esc(d.barraca_numero || '0')}</span></div>` : ''}
 
   <div class="al-corpo">
     <div class="box b-razao"><b>RAZÃO SOCIAL:</b> ${esc(d.razao_social)}<br>${linha2}</div>
@@ -50,7 +50,7 @@
     <div class="box b-ativ"><b>ATIVIDADE PRINCIPAL:</b> ${esc(d.atividade_principal)}<br><b>ATIVIDADE SECUNDÁRIA:</b> ${sec}</div>
     <div class="grp g2">
       <div class="box lic"><b>DATA DO LICENCIAMENTO<br><span class="v-lic">${dataBR(d.data_licenciamento)}</span></b></div>
-      <div class="box ren"><b>${festa ? 'DATA DE EMISSÃO' : 'DATA DA RENOVAÇÃO'}<br><span class="v-ren">${dataBR(doc.data_emissao)}</span></b></div>
+      <div class="box ren"><b>DATA DA RENOVAÇÃO<br><span class="v-ren">${dataBR(doc.data_emissao)}</span></b></div>
       <div class="box val"><b>DATA DE VALIDADE<br><span class="v-val">${dataBR(doc.data_validade)}</span></b></div>
     </div>
     <div class="box b-obs">${esc(d.observacoes)}</div>
@@ -72,6 +72,7 @@
   function alvaraV2HTML(doc) {
     const d = doc.dados || {};
     const veic = doc.variante === 'veiculo';
+    const festa = doc.variante === 'festa2';
     const num = esc(doc.numero || '0000/0000');
     const ie = d.insc_estadual ? esc(d.insc_estadual) : '—';
     return `
@@ -83,7 +84,7 @@
   <div class="a2-tit">ALVARÁ DE LICENÇA DE LOCALIZAÇÃO<br>E FUNCIONAMENTO</div>
   <div class="a2-barra"></div><div class="a2-barra2"></div>
   <div class="a2-badge">${veic ? CARRO : ''}Nº ${num}</div>
-  <div class="a2-id"><b>RAZÃO SOCIAL:</b> ${esc(d.razao_social)}<br>${veic ? `<b>PRAÇA Nº:</b> ${esc(d.praca_numero)}` : `<b>NOME FANTASIA:</b> ${esc(d.nome_fantasia)}`}</div>
+  <div class="a2-id"><b>RAZÃO SOCIAL:</b> ${esc(d.razao_social)}<br>${veic ? `<b>PRAÇA Nº:</b> ${esc(d.praca_numero)}` : festa ? `<b>BARRACA Nº:</b> ${esc(d.barraca_numero)}` : `<b>NOME FANTASIA:</b> ${esc(d.nome_fantasia)}`}</div>
   <div class="a2-end"><b>ENDEREÇO:</b> ${esc(d.endereco)}<br><b>CEP:</b> ${esc(d.cep_bairro || '58.140-000; BAIRRO – CENTRO; AREIAL - PB')}</div>
   <div class="a2-tab t1">
     <div><b>CPF - CNPJ<br>${esc(d.cnpj_cpf || '000.000.000-00')}</b></div>
@@ -182,6 +183,6 @@
 
   window.Doc = {
     esc, dataBR, dataExtenso, parseMoney, money,
-    html: (doc) => (doc.tipo === 'certidao' ? certidaoHTML(doc) : doc.tipo === 'guia' ? guiaHTML(doc) : (doc.variante === 'funcionamento' || doc.variante === 'veiculo') ? alvaraV2HTML(doc) : alvaraHTML(doc)),
+    html: (doc) => (doc.tipo === 'certidao' ? certidaoHTML(doc) : doc.tipo === 'guia' ? guiaHTML(doc) : (doc.variante === 'funcionamento' || doc.variante === 'veiculo' || doc.variante === 'festa2') ? alvaraV2HTML(doc) : alvaraHTML(doc)),
   };
 })();
