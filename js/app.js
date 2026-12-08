@@ -307,9 +307,10 @@
         <a class="atalho" href="#/buscar"><h2>Pesquisar</h2><p>Encontre tudo que já foi emitido por nome, CPF ou CNPJ.</p></a>
       </div>
       <style>.numero-box[data-cat]{cursor:pointer;transition:box-shadow .15s,transform .15s}.numero-box[data-cat]:hover,.numero-box[data-cat]:focus-visible{box-shadow:0 4px 14px rgba(0,0,0,.14);transform:translateY(-1px);outline:none}</style>
-      <div class="numeros" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+      <div class="numeros" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">
         <div class="numero-box" role="button" tabindex="0" data-cat="alvaras" data-titulo="Alvarás emitidos" title="Clique para ver a lista"><strong>${res.alvaras}</strong><span>alvarás emitidos</span></div>
         <div class="numero-box" role="button" tabindex="0" data-cat="vigentes" data-titulo="Alvarás vigentes" title="Clique para ver a lista"><strong>${res.alvaras_vigentes}</strong><span>alvarás vigentes</span></div>
+        <div class="numero-box" role="button" tabindex="0" data-cat="vencidos" data-titulo="Alvarás vencidos" title="Clique para ver a lista"><strong style="color:#b54708">${res.alvaras_vencidos}</strong><span>alvarás vencidos</span></div>
         <div class="numero-box" role="button" tabindex="0" data-cat="certidoes" data-titulo="Certidões emitidas" title="Clique para ver a lista"><strong>${res.certidoes}</strong><span>certidões emitidas</span></div>
         <div class="numero-box" role="button" tabindex="0" data-cat="guias" data-titulo="Guias emitidas" title="Clique para ver a lista"><strong>${res.guias}</strong><span>guias emitidas</span></div>
         <div class="numero-box" role="button" tabindex="0" data-cat="hoje" data-titulo="Emitidos hoje" title="Clique para ver a lista"><strong>${res.emitidos_hoje}</strong><span>emitidos hoje</span></div>

@@ -469,6 +469,7 @@
     return {
       alvaras: (d) => d.tipo === 'alvara' && ativo(d),
       vigentes: (d) => d.tipo === 'alvara' && ativo(d) && d.data_validade >= hoje,
+      vencidos: (d) => d.tipo === 'alvara' && ativo(d) && d.data_validade < hoje,
       certidoes: (d) => d.tipo === 'certidao' && ativo(d),
       guias: (d) => d.tipo === 'guia' && ativo(d),
       hoje: (d) => ativo(d) && d.data_emissao === hoje,
@@ -518,7 +519,7 @@
       const n = (cat) => db.documentos.filter(filtroCategoria(cat, hoje)).length;
       return {
         alvaras: n('alvaras'), certidoes: n('certidoes'), guias: n('guias'),
-        alvaras_vigentes: n('vigentes'), emitidos_hoje: n('hoje'), cancelados: n('cancelados'),
+        alvaras_vigentes: n('vigentes'), alvaras_vencidos: n('vencidos'), emitidos_hoje: n('hoje'), cancelados: n('cancelados'),
       };
     }
     if (metodo === 'GET' && p === '/api/lista') {
