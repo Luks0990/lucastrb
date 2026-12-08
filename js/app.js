@@ -180,7 +180,7 @@
     if (!ME) return telaLogin();
     if (ME.trocar_senha) return telaTrocaObrigatoria();
     const rt = parseHash();
-    const views = { inicio: viewInicio, alvara: viewAlvara, certidao: viewCertidao, guia: viewGuia, buscar: viewBuscar, doc: viewDoc, admin: viewAdmin };
+    const views = { inicio: viewInicio, alvara: viewAlvara, certidao: viewCertidao, guia: viewGuia, buscar: viewBuscar, doc: viewDoc, cadastro: viewCadastro, admin: viewAdmin };
     const view = views[rt.nome] || viewInicio;
     const nav = rt.nome === 'doc' ? 'buscar' : (views[rt.nome] ? rt.nome : 'inicio');
     app.innerHTML = `
@@ -192,6 +192,7 @@
           <a href="#/certidao" class="${nav === 'certidao' ? 'ativo' : ''}">Nova certidão</a>
           <a href="#/guia" class="${nav === 'guia' ? 'ativo' : ''}">Nova guia</a>
           <a href="#/buscar" class="${nav === 'buscar' ? 'ativo' : ''}">Pesquisar</a>
+          <a href="#/cadastro" class="${nav === 'cadastro' ? 'ativo' : ''}">Cadastro</a>
           ${ME.perfil === 'admin' ? `<a href="#/admin" class="${nav === 'admin' ? 'ativo' : ''}">Administração</a>` : ''}
         </nav>
         <div class="usuario"><span>Olá, <b>${esc(ME.nome)}</b></span>
@@ -858,13 +859,13 @@
   async function viewAdmin(el) {
     if (ME.perfil !== 'admin') { el.innerHTML = '<div class="msg-erro">Apenas administradores.</div>'; return; }
     el.innerHTML = `
-      <div class="titulo-pg"><div><h1>Administração</h1><p>Usuários, numeração, cadastro de pessoas, ruas, atividades, assinante da certidão e cópia de segurança.</p></div></div>
+      <div class="titulo-pg"><div><h1>Administração</h1><p>Usuários, numeração, ruas, atividades, assinante da certidão e cópia de segurança.</p></div></div>
       <div class="abas" role="tablist">
         <button data-aba="usuarios">Usuários</button><button data-aba="numeracao">Numeração</button>
-        <button data-aba="pessoas">Cadastro de pessoas</button><button data-aba="ruas">Ruas</button><button data-aba="atividades">Atividades</button>
+        <button data-aba="ruas">Ruas</button><button data-aba="atividades">Atividades</button>
         <button data-aba="assinante">Assinante da certidão</button><button data-aba="backup">Cópia de segurança</button>
       </div><div id="aba"></div>`;
-    const abas = { usuarios: abaUsuarios, numeracao: abaNumeracao, pessoas: abaPessoas, ruas: (e) => abaCadastro(e, 'ruas'), atividades: (e) => abaCadastro(e, 'atividades'), assinante: abaAssinante, backup: abaBackup };
+    const abas = { usuarios: abaUsuarios, numeracao: abaNumeracao, ruas: (e) => abaCadastro(e, 'ruas'), atividades: (e) => abaCadastro(e, 'atividades'), assinante: abaAssinante, backup: abaBackup };
     async function abre(nome) {
       abaAdmin = nome;
       $$('.abas button', el).forEach((b) => b.classList.toggle('ativo', b.dataset.aba === nome));
@@ -919,7 +920,13 @@
   }
 
   let anoNum = null;
-  /* ---------- cadastro de pessoas e empresas ---------- */
+  /* ---------- cadastro de pessoas e empresas (menu "Cadastro", para os dois perfis) ---------- */
+  async function viewCadastro(el) {
+    el.innerHTML = `<div class="titulo-pg"><div><h1>Cadastro</h1><p>Pessoas e empresas cadastradas. Os dados são preenchidos sozinhos ao digitar o CPF/CNPJ nos documentos.</p></div></div><div id="aba-pessoas"></div>`;
+    await abaPessoas($('#aba-pessoas'));
+  }
+
+
   async function abaPessoas(el) {
     const lista = await api('GET', '/api/cadastro');
     const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();

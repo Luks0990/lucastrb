@@ -568,20 +568,20 @@
       };
     }
 
-    // Cadastro de pessoas e empresas (só administrador)
+    // Cadastro de pessoas e empresas (administrador e operador)
     if (p === '/api/cadastro' && metodo === 'GET') {
-      exigeLogin(true);
+      exigeLogin();
       return db.contribuintes.slice().sort((x, y) => x.nome.localeCompare(y.nome, 'pt-BR'));
     }
     if (p === '/api/cadastro' && metodo === 'POST') {
-      exigeLogin(true);
+      exigeLogin();
       const c = validaPessoa(b);
       if (db.contribuintes.some((x) => x.doc === c.doc)) throw erro(400, 'Já existe um cadastro com este CPF/CNPJ.');
       db.contribuintes.push(c); salva();
       return { ok: true };
     }
     if ((m = p.match(/^\/api\/cadastro\/(\d{11}|\d{14})$/))) {
-      exigeLogin(true);
+      exigeLogin();
       const i = db.contribuintes.findIndex((x) => x.doc === m[1]);
       if (i < 0) throw erro(404, 'Cadastro não encontrado.');
       if (metodo === 'DELETE') { db.contribuintes.splice(i, 1); salva(); return { ok: true }; }
